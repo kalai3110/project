@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedRedistribute — AI Medicine Waste Reduction &amp; Smart Redistribution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --blue:#2563EB; --blue-dark:#1D4ED8; --blue-soft:#DBEAFE;
+  --green:#10B981; --green-dark:#059669; --green-soft:#D1FAE5;
+  --cyan:#06B6D4; --cyan-soft:#CFFAFE;
+  --white:#FFFFFF; --gray-light:#F8FAFC; --gray-100:#EEF2F7; --gray-200:#E2E8F0;
+  --ink:#0F172A; --ink-soft:#475569; --ink-faint:#94A3B8;
+  --danger:#EF4444; --danger-soft:#FEE2E2;
+  --warning:#F59E0B; --warning-soft:#FEF3C7;
+  --radius-lg:22px; --radius-md:16px; --radius-sm:10px;
+  --shadow-sm:0 4px 14px -6px rgba(15,23,42,.10);
+  --shadow-md:0 14px 34px -14px rgba(15,23,42,.18);
+  --shadow-lg:0 26px 60px -20px rgba(15,23,42,.28);
+  --bg:var(--gray-light); --surface:var(--white); --text:var(--ink); --text-soft:var(--ink-soft);
+  --border:var(--gray-200);
+  --sidebar-w:250px;
+}
+[data-theme="dark"]{
+  --bg:#0B1220; --surface:#111A2C; --text:#E9EEF9; --text-soft:#9AA9C2;
+  --border:#233047; --gray-light:#0B1220; --gray-100:#101a2c;
+  --shadow-sm:0 4px 14px -6px rgba(0,0,0,.45);
+  --shadow-md:0 14px 34px -14px rgba(0,0,0,.55);
+  --shadow-lg:0 26px 60px -20px rgba(0,0,0,.65);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Inter',sans-serif; background:var(--bg); color:var(--text);
+  transition:background .3s ease, color .3s ease; line-height:1.5; overflow-x:hidden;
+}
+h1,h2,h3,h4,.display{font-family:'Plus Jakarta Sans',sans-serif; color:var(--text);}
+.mono{font-family:'JetBrains Mono',monospace;}
+a{text-decoration:none; color:inherit;}
+ul{list-style:none;}
+img{max-width:100%; display:block;}
+button{font-family:inherit; cursor:pointer; border:none;}
+input,select,textarea{font-family:inherit;}
+::selection{background:var(--green-soft); color:var(--green-dark);}
+
+.container{max-width:1240px; margin:0 auto; padding:0 28px;}
+.page{display:none;}
+.page.active{display:block; animation:fadeUp .5s ease;}
+@keyframes fadeUp{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
+@media (prefers-reduced-motion: reduce){ *{animation:none !important; transition:none !important;} }
+
+/* ============ BUTTONS ============ */
+.btn{
+  display:inline-flex; align-items:center; gap:8px; justify-content:center;
+  padding:13px 26px; border-radius:999px; font-weight:600; font-size:.95rem;
+  transition:transform .15s ease, box-shadow .15s ease, filter .15s ease; white-space:nowrap;
+}
+.btn:active{transform:translateY(1px) scale(.98);}
+.btn-primary{background:linear-gradient(135deg,var(--blue),var(--green)); color:#fff; box-shadow:var(--shadow-md);}
+.btn-primary:hover{filter:brightness(1.07); box-shadow:var(--shadow-lg);}
+.btn-outline{background:transparent; border:1.5px solid var(--border); color:var(--text);}
+.btn-outline:hover{border-color:var(--blue); color:var(--blue);}
+.btn-ghost{background:var(--gray-100); color:var(--text);}
+.btn-ghost:hover{background:var(--border);}
+.btn-danger{background:var(--danger-soft); color:var(--danger);}
+.btn-danger:hover{filter:brightness(.97);}
+.btn-sm{padding:8px 14px; font-size:.82rem; border-radius:10px;}
+.btn-block{width:100%;}
+.btn-icon{width:38px; height:38px; padding:0; border-radius:12px; background:var(--gray-100); color:var(--text-soft); display:inline-flex; align-items:center; justify-content:center; font-size:.95rem;}
+.btn-icon:hover{background:var(--border);}
+
+/* ============ NAVBAR (public) ============ */
+.navbar{
+  position:sticky; top:0; z-index:200; background:color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter:blur(14px); border-bottom:1px solid var(--border);
+}
+.navbar .container{display:flex; align-items:center; justify-content:space-between; height:76px;}
+.brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.15rem;}
+.brand-mark{width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,var(--blue),var(--green)); display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.05rem; box-shadow:var(--shadow-sm);}
+.nav-links{display:flex; align-items:center; gap:6px;}
+.nav-links a{padding:10px 16px; border-radius:999px; font-weight:600; font-size:.92rem; color:var(--text-soft); transition:.2s;}
+.nav-links a:hover, .nav-links a.active{background:var(--gray-100); color:var(--blue);}
+.nav-right{display:flex; align-items:center; gap:10px;}
+.hamburger{display:none; font-size:1.3rem; background:none; color:var(--text);}
+@media(max-width:900px){
+  .nav-links{position:fixed; top:76px; left:0; right:0; background:var(--surface); flex-direction:column; padding:14px; border-bottom:1px solid var(--border); transform:translateY(-130%); transition:.3s; box-shadow:var(--shadow-md);}
+  .nav-links.open{transform:translateY(0);}
+  .nav-links a{width:100%; text-align:center;}
+  .hamburger{display:block;}
+}
+
+/* ============ HERO ============ */
+.hero{position:relative; padding:88px 0 70px; overflow:hidden;}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:56px; align-items:center;}
+@media(max-width:960px){.hero-grid{grid-template-columns:1fr;}}
+.eyebrow{display:inline-flex; align-items:center; gap:8px; background:var(--green-soft); color:var(--green-dark); font-weight:700; font-size:.78rem; letter-spacing:.04em; padding:8px 16px; border-radius:999px; margin-bottom:22px;}
+.eyebrow i{font-size:.7rem;}
+.hero h1{font-size:clamp(2.2rem,4.4vw,3.4rem); font-weight:800; line-height:1.08; letter-spacing:-.02em;}
+.hero h1 span{background:linear-gradient(135deg,var(--blue),var(--green)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+.hero-sub{font-size:1.18rem; font-weight:600; color:var(--blue); margin-top:16px;}
+.hero p.desc{margin-top:16px; color:var(--text-soft); font-size:1.02rem; max-width:520px;}
+.hero-actions{display:flex; gap:14px; margin-top:32px; flex-wrap:wrap;}
+
+/* Signature flow visual */
+.flow-card{position:relative; background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-lg); padding:30px; border:1px solid var(--border);}
+.flow-stage{display:flex; align-items:center; justify-content:space-between; position:relative; padding:20px 4px 34px;}
+.flow-node{display:flex; flex-direction:column; align-items:center; gap:10px; width:88px; text-align:center; z-index:2;}
+.flow-node .ic{width:58px; height:58px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; color:#fff; box-shadow:var(--shadow-sm);}
+.flow-node span{font-size:.72rem; font-weight:700; color:var(--text-soft);}
+.flow-node.pharm .ic{background:linear-gradient(135deg,#2563EB,#3B82F6);}
+.flow-node.ai .ic{background:linear-gradient(135deg,#06B6D4,#0891B2); animation:pulseAI 2.2s ease-in-out infinite;}
+.flow-node.hosp .ic{background:linear-gradient(135deg,#10B981,#059669);}
+@keyframes pulseAI{0%,100%{box-shadow:0 0 0 0 rgba(6,182,212,.45);} 50%{box-shadow:0 0 0 10px rgba(6,182,212,0);}}
+.flow-track{position:absolute; top:29px; left:44px; right:44px; height:3px; background:repeating-linear-gradient(90deg, var(--border) 0 8px, transparent 8px 14px); z-index:1;}
+.flow-pill{position:absolute; top:-8px; width:19px; height:19px; border-radius:50%; background:radial-gradient(circle at 30% 30%, #fff, var(--green)); box-shadow:0 0 0 4px var(--green-soft); animation:travel 3.4s ease-in-out infinite;}
+@keyframes travel{0%{left:0%; opacity:0;} 8%{opacity:1;} 48%{left:calc(50% - 10px);} 92%{left:calc(100% - 19px); opacity:1;} 100%{left:calc(100% - 19px); opacity:0;}}
+.flow-caption{text-align:center; font-size:.86rem; color:var(--text-soft); margin-top:6px;}
+.flow-caption b{color:var(--green-dark);}
+
+/* stats */
+.stats-strip{background:linear-gradient(135deg,var(--blue),var(--green)); padding:44px 0; margin-top:10px;}
+.stats-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:20px; text-align:center;}
+@media(max-width:760px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.stat-num{font-size:2.3rem; font-weight:800; color:#fff; font-family:'Plus Jakarta Sans';}
+.stat-label{color:rgba(255,255,255,.88); font-weight:600; font-size:.86rem; margin-top:4px;}
+
+/* generic section */
+.section{padding:86px 0;}
+.section-head{max-width:640px; margin:0 auto 50px; text-align:center;}
+.section-head h2{font-size:clamp(1.7rem,3vw,2.3rem); font-weight:800; letter-spacing:-.02em;}
+.section-head p{color:var(--text-soft); margin-top:12px;}
+.tag{display:inline-block; font-size:.76rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--blue); background:var(--blue-soft); padding:6px 14px; border-radius:999px; margin-bottom:14px;}
+
+/* cards */
+.card{background:var(--surface); border-radius:var(--radius-md); border:1px solid var(--border); box-shadow:var(--shadow-sm); transition:transform .2s ease, box-shadow .2s ease;}
+.card.hoverable:hover{transform:translateY(-5px); box-shadow:var(--shadow-md);}
+.grid{display:grid; gap:24px;}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+@media(max-width:900px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:600px){.grid-3,.grid-4,.grid-2{grid-template-columns:1fr;}}
+
+.feature-card{padding:30px 26px;}
+.feature-ic{width:52px; height:52px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; color:#fff; margin-bottom:18px;}
+.feature-card h4{font-size:1.05rem; margin-bottom:8px;}
+.feature-card p{color:var(--text-soft); font-size:.9rem;}
+
+.testi-card{padding:28px; position:relative;}
+.testi-card i.fa-quote-left{color:var(--green); opacity:.35; font-size:1.5rem;}
+.testi-card p{margin:14px 0 18px; color:var(--text-soft); font-size:.94rem;}
+.testi-person{display:flex; align-items:center; gap:12px;}
+.avatar{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; color:#fff; font-size:.85rem;}
+.testi-person b{display:block; font-size:.9rem;}
+.testi-person span{font-size:.78rem; color:var(--text-soft);}
+
+/* footer */
+footer{background:var(--ink); color:#CBD5E1; padding:58px 0 24px; margin-top:20px;}
+.footer-grid{display:grid; grid-template-columns:1.4fr repeat(3,1fr); gap:34px;}
+@media(max-width:800px){.footer-grid{grid-template-columns:repeat(2,1fr);}}
+footer h5{color:#fff; font-size:.95rem; margin-bottom:16px;}
+footer ul li{margin-bottom:9px; font-size:.88rem; color:#94A3B8;}
+footer p{color:#94A3B8; font-size:.88rem;}
+.social{display:flex; gap:10px; margin-top:16px;}
+.social a{width:36px; height:36px; border-radius:10px; background:#1E293B; display:flex; align-items:center; justify-content:center; color:#fff; transition:.2s;}
+.social a:hover{background:var(--green);}
+.footer-bottom{border-top:1px solid #1E293B; margin-top:40px; padding-top:20px; text-align:center; font-size:.82rem; color:#64748B;}
+
+/* ============ ABOUT PAGE ============ */
+.about-hero{padding:70px 0 30px; text-align:center;}
+.timeline{position:relative; max-width:760px; margin:0 auto; padding-left:36px;}
+.timeline::before{content:''; position:absolute; left:11px; top:6px; bottom:6px; width:2px; background:var(--border);}
+.t-item{position:relative; padding-bottom:34px;}
+.t-item::before{content:attr(data-i); position:absolute; left:-36px; top:0; width:24px; height:24px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--green)); color:#fff; font-size:.7rem; font-weight:800; display:flex; align-items:center; justify-content:center;}
+.t-item h4{margin-bottom:6px;}
+.t-item p{color:var(--text-soft); font-size:.92rem;}
+.vision-card{padding:32px; text-align:center;}
+.vision-card i{font-size:1.8rem; color:var(--blue); margin-bottom:14px;}
+
+/* ============ LOGIN ============ */
+.login-wrap{min-height:100vh; position:relative; display:flex; align-items:center; justify-content:center; padding:60px 20px; background:linear-gradient(160deg,#0B1220 0%, #12305c 45%, #0d5b45 100%); overflow:hidden;}
+.blob{position:absolute; border-radius:50%; filter:blur(60px); opacity:.55;}
+.blob1{width:380px; height:380px; background:var(--blue); top:-100px; left:-100px;}
+.blob2{width:340px; height:340px; background:var(--green); bottom:-120px; right:-80px;}
+.blob3{width:260px; height:260px; background:var(--cyan); top:40%; right:20%; opacity:.35;}
+.login-card{position:relative; z-index:2; width:100%; max-width:440px; background:rgba(255,255,255,.10); backdrop-filter:blur(18px); border:1px solid rgba(255,255,255,.22); border-radius:var(--radius-lg); padding:38px 34px; color:#fff; box-shadow:var(--shadow-lg);}
+.login-card h2{color:#fff; font-size:1.5rem; text-align:center;}
+.login-card > p{text-align:center; color:rgba(255,255,255,.75); font-size:.88rem; margin-top:6px; margin-bottom:24px;}
+.role-tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; background:rgba(255,255,255,.1); padding:5px; border-radius:12px; margin-bottom:26px;}
+.role-tabs button{padding:9px 4px; border-radius:9px; background:transparent; color:rgba(255,255,255,.75); font-size:.78rem; font-weight:700;}
+.role-tabs button.active{background:#fff; color:var(--ink);}
+.field{margin-bottom:16px;}
+.field label{display:block; font-size:.82rem; margin-bottom:7px; color:rgba(255,255,255,.85); font-weight:600;}
+.field .input-wrap{position:relative;}
+.field input{width:100%; padding:12px 14px 12px 40px; border-radius:11px; border:1px solid rgba(255,255,255,.28); background:rgba(255,255,255,.10); color:#fff; font-size:.9rem;}
+.field input::placeholder{color:rgba(255,255,255,.55);}
+.field input:focus{outline:2px solid var(--green); outline-offset:1px;}
+.field i.field-ic{position:absolute; left:14px; top:50%; transform:translateY(-50%); color:rgba(255,255,255,.6);}
+.login-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; font-size:.82rem;}
+.login-row label{display:flex; align-items:center; gap:6px; color:rgba(255,255,255,.8);}
+.login-row a{color:#A7F3D0; font-weight:600;}
+.login-card .btn-primary{width:100%; padding:13px;}
+.login-foot{text-align:center; margin-top:20px; font-size:.82rem; color:rgba(255,255,255,.7);}
+.login-foot a{color:#93C5FD; font-weight:700;}
+.back-home{position:absolute; top:26px; left:26px; z-index:3; color:#fff; font-size:.88rem; display:flex; gap:8px; align-items:center; font-weight:600;}
+
+/* ============ APP SHELL ============ */
+.app-shell{display:flex; min-height:100vh;}
+.sidebar{width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border); position:sticky; top:0; height:100vh; overflow-y:auto; padding:22px 16px; flex-shrink:0;}
+.sidebar .brand{padding:0 8px; margin-bottom:26px;}
+.side-label{font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); font-weight:700; margin:18px 10px 8px;}
+.side-link{display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:12px; color:var(--text-soft); font-weight:600; font-size:.88rem; margin-bottom:2px; transition:.15s;}
+.side-link i{width:18px; text-align:center;}
+.side-link:hover{background:var(--gray-100); color:var(--text);}
+.side-link.active{background:linear-gradient(135deg,var(--blue),var(--green)); color:#fff; box-shadow:var(--shadow-sm);}
+.app-main{flex:1; min-width:0;}
+.topbar{position:sticky; top:0; z-index:50; background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter:blur(10px); border-bottom:1px solid var(--border); padding:16px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px;}
+.topbar h1{font-size:1.25rem; font-weight:800;}
+.search-box{display:flex; align-items:center; gap:10px; background:var(--gray-100); border-radius:12px; padding:9px 14px; width:280px; color:var(--text-soft);}
+.search-box input{background:none; border:none; width:100%; color:var(--text); font-size:.88rem;}
+.search-box input:focus{outline:none;}
+.topbar-right{display:flex; align-items:center; gap:10px;}
+.role-badge{display:flex; align-items:center; gap:9px; background:var(--gray-100); padding:6px 12px 6px 6px; border-radius:999px; font-size:.82rem; font-weight:700;}
+.role-badge .av{width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--green)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:.72rem;}
+.app-content{padding:26px 28px 60px;}
+.mobile-topbar{display:none;}
+@media(max-width:980px){
+  .sidebar{position:fixed; left:-260px; top:0; z-index:300; transition:.3s; box-shadow:var(--shadow-lg);}
+  .sidebar.open{left:0;}
+  .search-box{display:none;}
+  .mobile-topbar{display:inline-flex;}
+}
+
+/* dashboard stat cards */
+.kpi-card{padding:22px; display:flex; flex-direction:column; gap:10px;}
+.kpi-top{display:flex; align-items:center; justify-content:space-between;}
+.kpi-ic{width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1rem;}
+.kpi-num{font-size:1.7rem; font-weight:800; font-family:'Plus Jakarta Sans';}
+.kpi-label{font-size:.8rem; color:var(--text-soft); font-weight:600;}
+.kpi-delta{font-size:.75rem; font-weight:700; display:flex; align-items:center; gap:4px;}
+.up{color:var(--green-dark);} .down{color:var(--danger);}
+
+.chart-card{padding:22px;}
+.chart-card h4{font-size:.95rem; margin-bottom:4px;}
+.chart-card .sub{font-size:.78rem; color:var(--text-soft); margin-bottom:14px;}
+.chart-box{position:relative; height:220px;}
+
+.panel{padding:22px;}
+.panel h4{font-size:.95rem; margin-bottom:16px;}
+.activity-row{display:flex; gap:12px; align-items:flex-start; padding:11px 0; border-bottom:1px dashed var(--border);}
+.activity-row:last-child{border:none;}
+.activity-ic{width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.8rem; flex-shrink:0;}
+.activity-row p{font-size:.85rem; font-weight:600;}
+.activity-row span{font-size:.75rem; color:var(--text-soft);}
+.notif-row{display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); font-size:.85rem;}
+.notif-row:last-child{border:none;}
+.quick-actions{display:flex; flex-wrap:wrap; gap:10px;}
+
+/* toggle switch */
+.switch{position:relative; width:46px; height:26px; border-radius:999px; background:var(--gray-100); border:1px solid var(--border); flex-shrink:0;}
+.switch i{position:absolute; top:2px; left:3px; width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,var(--blue),var(--green)); transition:.25s; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.6rem;}
+[data-theme="dark"] .switch i{left:22px;}
+
+/* table */
+.table-card{padding:0; overflow:hidden;}
+.table-toolbar{display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; padding:20px 22px; border-bottom:1px solid var(--border);}
+.table-filters{display:flex; gap:10px; flex-wrap:wrap;}
+.input, select.input{padding:10px 14px; border-radius:10px; border:1px solid var(--border); background:var(--gray-light); color:var(--text); font-size:.85rem;}
+.input:focus, select.input:focus{outline:2px solid var(--blue); outline-offset:1px;}
+table{width:100%; border-collapse:collapse; font-size:.86rem;}
+thead th{text-align:left; padding:13px 18px; color:var(--text-soft); font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--border); white-space:nowrap;}
+tbody td{padding:14px 18px; border-bottom:1px solid var(--border); white-space:nowrap;}
+tbody tr:hover{background:var(--gray-100);}
+.badge{display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; font-size:.74rem; font-weight:700;}
+.badge-green{background:var(--green-soft); color:var(--green-dark);}
+.badge-orange{background:var(--warning-soft); color:#B45309;}
+.badge-red{background:var(--danger-soft); color:var(--danger);}
+.badge-blue{background:var(--blue-soft); color:var(--blue-dark);}
+.badge::before{content:''; width:6px; height:6px; border-radius:50%; background:currentColor;}
+.row-actions{display:flex; gap:6px;}
+.table-empty{padding:50px; text-align:center; color:var(--text-soft);}
+.table-footer{display:flex; justify-content:space-between; align-items:center; padding:16px 22px; font-size:.82rem; color:var(--text-soft);}
+
+/* forms */
+.form-card{padding:32px; max-width:760px;}
+.form-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr;}}
+.form-group label{display:block; font-size:.82rem; font-weight:700; margin-bottom:7px;}
+.form-group .input{width:100%;}
+.form-actions{display:flex; gap:12px; margin-top:26px;}
+
+/* AI prediction cards */
+.ai-banner{background:linear-gradient(135deg,#0891B2,#059669); border-radius:var(--radius-md); padding:22px 26px; display:flex; align-items:center; gap:18px; color:#fff; margin-bottom:26px;}
+.ai-banner i{font-size:1.6rem;}
+.ai-banner b{font-size:.75rem; letter-spacing:.05em; text-transform:uppercase; opacity:.85; display:block; margin-bottom:4px;}
+.predict-card{padding:22px;}
+.predict-card .name{font-weight:800; font-size:1rem; margin-bottom:2px;}
+.predict-card .meta{font-size:.78rem; color:var(--text-soft); margin-bottom:16px;}
+.predict-row{display:flex; justify-content:space-between; font-size:.82rem; margin-bottom:8px;}
+.predict-row span:first-child{color:var(--text-soft);}
+.progress{height:8px; border-radius:99px; background:var(--gray-100); overflow:hidden; margin-top:4px;}
+.progress i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--blue),var(--green));}
+.priority-pill{padding:4px 10px; border-radius:999px; font-size:.7rem; font-weight:800;}
+
+/* redistribution */
+.transfer-card{padding:18px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+.transfer-info{display:flex; gap:14px; align-items:center;}
+.transfer-ic{width:44px; height:44px; border-radius:12px; background:var(--blue-soft); color:var(--blue-dark); display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0;}
+.transfer-info h4{font-size:.92rem;}
+.transfer-info span{font-size:.78rem; color:var(--text-soft);}
+.map-box{border-radius:var(--radius-md); border:1px dashed var(--border); background:
+  repeating-linear-gradient(45deg, var(--gray-100) 0 12px, var(--gray-light) 12px 24px);
+  height:260px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; color:var(--text-soft);}
+
+/* alerts */
+.alert-card{padding:20px; display:flex; gap:14px; align-items:flex-start; border-left:4px solid var(--border);}
+.alert-card .ic{width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0;}
+.alert-card h4{font-size:.92rem; margin-bottom:3px;}
+.alert-card p{font-size:.82rem; color:var(--text-soft);}
+.alert-time{font-size:.72rem; color:var(--ink-faint); margin-top:6px; display:block;}
+.alert-expiry{border-color:var(--warning);}
+.alert-demand{border-color:var(--blue);}
+.alert-stock{border-color:var(--danger);}
+.alert-suggest{border-color:var(--green);}
+.alert-emergency{border-color:#991B1B; background:var(--danger-soft);}
+
+/* admin tabs */
+.tabs{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:22px; background:var(--gray-100); padding:5px; border-radius:12px; width:fit-content;}
+.tabs button{padding:9px 16px; border-radius:9px; font-size:.82rem; font-weight:700; color:var(--text-soft); background:transparent;}
+.tabs button.active{background:var(--surface); color:var(--blue); box-shadow:var(--shadow-sm);}
+.admin-panel{display:none;}
+.admin-panel.active{display:block; animation:fadeUp .3s ease;}
+
+/* faq */
+.faq-item{border-bottom:1px solid var(--border); padding:18px 0;}
+.faq-q{display:flex; justify-content:space-between; align-items:center; font-weight:700; cursor:pointer; font-size:.94rem;}
+.faq-a{max-height:0; overflow:hidden; transition:max-height .3s ease; color:var(--text-soft); font-size:.88rem;}
+.faq-item.open .faq-a{max-height:160px; margin-top:10px;}
+.faq-item.open .faq-q i{transform:rotate(45deg);}
+.faq-q i{transition:.2s; color:var(--blue);}
+
+/* toast */
+#toast-host{position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:10px;}
+.toast{background:var(--ink); color:#fff; padding:14px 20px; border-radius:12px; box-shadow:var(--shadow-lg); font-size:.86rem; display:flex; align-items:center; gap:10px; animation:toastIn .3s ease; max-width:320px;}
+.toast i{color:var(--green);}
+@keyframes toastIn{from{opacity:0; transform:translateY(12px);} to{opacity:1; transform:translateY(0);}}
+
+.text-soft{color:var(--text-soft);}
+.mb-8{margin-bottom:8px;} .mb-16{margin-bottom:16px;} .mb-24{margin-bottom:24px;} .mb-32{margin-bottom:32px;}
+.flex{display:flex;} .items-center{align-items:center;} .justify-between{justify-content:space-between;} .gap-8{gap:8px;} .gap-12{gap:12px;}
+::-webkit-scrollbar{width:9px; height:9px;}
+::-webkit-scrollbar-thumb{background:var(--border); border-radius:99px;}
+</style>
+</head>
+<body>
+
+<div id="toast-host"></div>
+
+<!-- ============================================================ PUBLIC NAVBAR ============================================================ -->
+<nav class="navbar" id="publicNavbar">
+  <div class="container">
+    <div class="brand"><div class="brand-mark"><i class="fa-solid fa-capsules"></i></div>MedRedistribute</div>
+    <div class="nav-links" id="navLinks">
+      <a href="#home" onclick="go('home')">Home</a>
+      <a href="#about" onclick="go('about')">About</a>
+      <a href="#contact" onclick="go('contact')">Contact</a>
+    </div>
+    <div class="nav-right">
+      <button class="btn-icon" onclick="toggleTheme()" title="Toggle theme"><i class="fa-solid fa-moon" id="navThemeIcon"></i></button>
+      <button class="btn btn-outline" onclick="go('login')" style="padding:10px 18px;">Login</button>
+      <button class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('open')"><i class="fa-solid fa-bars"></i></button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================ HOME ============================================================ -->
+<div class="page" id="page-home">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="eyebrow"><i class="fa-solid fa-circle"></i> AI-Powered Healthcare Logistics</div>
+        <h1>AI-Based Medicine Waste Reduction &amp; <span>Smart Redistribution</span> System</h1>
+        <p class="hero-sub">Reducing Medicine Waste with Artificial Intelligence.</p>
+        <p class="desc">Our system continuously scans hospital and pharmacy inventories, flags medicines nearing expiry, and automatically routes surplus stock to the hospitals and NGOs that need it most — before it ever reaches a bin.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="go('login')"><i class="fa-solid fa-arrow-right-to-bracket"></i> Get Started</button>
+          <button class="btn btn-outline" onclick="go('about')"><i class="fa-solid fa-circle-info"></i> Learn More</button>
+        </div>
+      </div>
+      <div class="flow-card">
+        <div class="flow-stage">
+          <div class="flow-track"><div class="flow-pill"></div></div>
+          <div class="flow-node pharm"><div class="ic"><i class="fa-solid fa-house-medical"></i></div><span>Pharmacy</span></div>
+          <div class="flow-node ai"><div class="ic"><i class="fa-solid fa-brain"></i></div><span>AI Engine</span></div>
+          <div class="flow-node hosp"><div class="ic"><i class="fa-solid fa-hospital"></i></div><span>Hospital / NGO</span></div>
+        </div>
+        <div class="flow-caption">Live match: <b>500 tablets · Paracetamol</b> → Govt. General Hospital</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="stats-strip">
+    <div class="container stats-grid">
+      <div><div class="stat-num" data-count="128400">0</div><div class="stat-label">Medicines Saved</div></div>
+      <div><div class="stat-num" data-count="342">0</div><div class="stat-label">Hospitals Connected</div></div>
+      <div><div class="stat-num" data-count="186">0</div><div class="stat-label">NGOs Supported</div></div>
+      <div><div class="stat-num" data-count="94" data-suffix="%">0</div><div class="stat-label">Waste Reduced</div></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="tag">Features</div>
+        <h2>Everything a modern medicine bank needs</h2>
+        <p>From expiry prediction to redistribution logistics, built for hospitals, pharmacies and NGOs alike.</p>
+      </div>
+      <div class="grid grid-3" id="featuresGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--gray-100); padding:80px 0;">
+    <div class="container">
+      <div class="section-head">
+        <div class="tag">Testimonials</div>
+        <h2>Trusted by care teams on the ground</h2>
+      </div>
+      <div class="grid grid-3" id="testiGrid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ ABOUT ============================================================ -->
+<div class="page" id="page-about">
+  <section class="about-hero container">
+    <div class="tag">About the project</div>
+    <h2 style="font-size:2rem; font-weight:800; max-width:720px; margin:0 auto;">Turning expiring medicine into someone else's lifeline</h2>
+    <p class="text-soft" style="max-width:600px; margin:16px auto 0;">A final-year engineering project reimagining how hospitals, pharmacies and NGOs coordinate surplus medicine before it goes to waste.</p>
+  </section>
+
+  <section class="section">
+    <div class="container grid grid-2" style="align-items:start;">
+      <div class="card hoverable" style="padding:28px;">
+        <i class="fa-solid fa-flag" style="color:var(--blue); font-size:1.4rem;"></i>
+        <h3 class="mb-8" style="margin-top:14px;">Problem Statement</h3>
+        <p class="text-soft">Every year, tonnes of usable medicine expire on pharmacy and hospital shelves while nearby NGOs and government hospitals run short of the exact same drugs — a coordination gap, not a supply gap.</p>
+      </div>
+      <div class="card hoverable" style="padding:28px;">
+        <i class="fa-solid fa-triangle-exclamation" style="color:var(--warning); font-size:1.4rem;"></i>
+        <h3 class="mb-8" style="margin-top:14px;">Existing System</h3>
+        <p class="text-soft">Expiry tracking today is largely manual — spreadsheets, wall calendars, and word-of-mouth — so surplus stock is discovered too late to be redirected anywhere useful.</p>
+      </div>
+      <div class="card hoverable" style="padding:28px;">
+        <i class="fa-solid fa-lightbulb" style="color:var(--green); font-size:1.4rem;"></i>
+        <h3 class="mb-8" style="margin-top:14px;">Proposed Solution</h3>
+        <p class="text-soft">A connected platform where every batch is logged once, an AI model forecasts expiry and demand, and a redistribution engine proposes — and tracks — transfers between facilities.</p>
+      </div>
+      <div class="card hoverable" style="padding:28px;">
+        <i class="fa-solid fa-bullseye" style="color:var(--cyan); font-size:1.4rem;"></i>
+        <h3 class="mb-8" style="margin-top:14px;">Objectives</h3>
+        <p class="text-soft">Cut expiry-driven waste, shorten the time between "surplus detected" and "medicine delivered," and give every facility real-time visibility into nearby stock.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--gray-100);">
+    <div class="container">
+      <div class="section-head"><div class="tag">How it works</div><h2>How the AI works</h2></div>
+      <div class="timeline">
+        <div class="t-item" data-i="1"><h4>Inventory ingestion</h4><p>Pharmacies and hospitals log batches with quantity, manufacturing and expiry dates.</p></div>
+        <div class="t-item" data-i="2"><h4>Expiry &amp; demand forecasting</h4><p>The model scores each batch by remaining shelf life and predicts local demand from historical usage.</p></div>
+        <div class="t-item" data-i="3"><h4>Redistribution scoring</h4><p>Nearby facilities are ranked by need, distance and urgency to produce a redistribution score.</p></div>
+        <div class="t-item" data-i="4"><h4>Recommendation &amp; transfer</h4><p>The system proposes a transfer; once approved, it's tracked from pickup to delivery.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head"><div class="tag">Why it matters</div><h2>Benefits</h2></div>
+      <div class="grid grid-4">
+        <div class="card hoverable" style="padding:24px; text-align:center;"><i class="fa-solid fa-leaf" style="color:var(--green); font-size:1.3rem;"></i><h4 class="mb-8" style="margin-top:12px; font-size:.95rem;">Less waste</h4><p class="text-soft" style="font-size:.85rem;">Fewer usable medicines destroyed each year.</p></div>
+        <div class="card hoverable" style="padding:24px; text-align:center;"><i class="fa-solid fa-hand-holding-medical" style="color:var(--blue); font-size:1.3rem;"></i><h4 class="mb-8" style="margin-top:12px; font-size:.95rem;">Wider access</h4><p class="text-soft" style="font-size:.85rem;">Under-resourced hospitals and NGOs get stock faster.</p></div>
+        <div class="card hoverable" style="padding:24px; text-align:center;"><i class="fa-solid fa-sack-dollar" style="color:var(--warning); font-size:1.3rem;"></i><h4 class="mb-8" style="margin-top:12px; font-size:.95rem;">Cost savings</h4><p class="text-soft" style="font-size:.85rem;">Facilities buy less because they redistribute more.</p></div>
+        <div class="card hoverable" style="padding:24px; text-align:center;"><i class="fa-solid fa-chart-line" style="color:var(--cyan); font-size:1.3rem;"></i><h4 class="mb-8" style="margin-top:12px; font-size:.95rem;">Data-driven care</h4><p class="text-soft" style="font-size:.85rem;">Every facility sees real demand trends, not guesses.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--gray-100);">
+    <div class="container grid grid-2">
+      <div class="vision-card card"><i class="fa-solid fa-eye"></i><h3 class="mb-8">Our Vision</h3><p class="text-soft">A world where no usable medicine expires unused while patients elsewhere go without.</p></div>
+      <div class="vision-card card"><i class="fa-solid fa-rocket"></i><h3 class="mb-8">Our Mission</h3><p class="text-soft">Give every pharmacy, hospital and NGO an AI co-pilot that turns surplus into supply, automatically.</p></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ CONTACT ============================================================ -->
+<div class="page" id="page-contact">
+  <section class="section" style="padding-top:60px;">
+    <div class="container">
+      <div class="section-head"><div class="tag">Get in touch</div><h2>Contact us</h2><p>Questions about onboarding your hospital, pharmacy or NGO? Reach out.</p></div>
+      <div class="grid grid-2" style="align-items:start; gap:34px;">
+        <div class="card" style="padding:30px;">
+          <form id="contactForm" onsubmit="return submitContact(event)">
+            <div class="form-group mb-16"><label>Full name</label><input class="input" style="width:100%" required placeholder="Your name"></div>
+            <div class="form-group mb-16"><label>Email address</label><input type="email" class="input" style="width:100%" required placeholder="you@example.com"></div>
+            <div class="form-group mb-16"><label>Message</label><textarea class="input" style="width:100%; min-height:110px;" required placeholder="How can we help?"></textarea></div>
+            <button class="btn btn-primary btn-block" type="submit"><i class="fa-solid fa-paper-plane"></i> Send message</button>
+          </form>
+        </div>
+        <div>
+          <div class="card mb-16" style="padding:24px;">
+            <div class="flex gap-12 items-center mb-16"><i class="fa-solid fa-location-dot" style="color:var(--blue);"></i><span>City General Hospital Campus, Health District, Madurai, Tamil Nadu, India</span></div>
+            <div class="flex gap-12 items-center mb-16"><i class="fa-solid fa-envelope" style="color:var(--green);"></i><span>mkalaikalai2007@gmail.com</span></div>
+            <div class="flex gap-12 items-center"><i class="fa-solid fa-phone" style="color:var(--cyan);"></i><span>+91 9677427025</span></div>
+          </div>
+          <div class="map-box"><i class="fa-solid fa-map-location-dot" style="font-size:1.6rem;"></i><span>Map placeholder — live location coming soon</span></div>
+        </div>
+      </div>
+      <div class="section-head" style="margin-top:70px;"><div class="tag">FAQ</div><h2>Frequently asked questions</h2></div>
+      <div style="max-width:720px; margin:0 auto;" id="faqList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============================================================ FOOTER (public pages only) ============================================================ -->
+<footer id="publicFooter">
+  <div class="container footer-grid">
+    <div>
+      <div class="brand" style="color:#fff;"><div class="brand-mark"><i class="fa-solid fa-capsules"></i></div>MedRedistribute</div>
+      <p style="margin-top:14px; max-width:280px;">AI-based medicine waste reduction and smart redistribution for hospitals, pharmacies and NGOs.</p>
+      <div class="social">
+        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#"><i class="fa-brands fa-twitter"></i></a>
+        <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
+        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+      </div>
+    </div>
+    <div><h5>Platform</h5><ul><li><a href="#" onclick="go('about')">About</a></li><li><a href="#" onclick="go('login')">Login</a></li><li><a href="#" onclick="go('contact')">Contact</a></li></ul></div>
+    <div><h5>Portals</h5><ul><li>Admin</li><li>Pharmacy</li><li>Hospital</li><li>NGO</li></ul></div>
+    <div><h5>Contact</h5><ul><li>support@medredistribute.org</li><li>+91 98765 43210</li><li>Madurai, Tamil Nadu</li></ul></div>
+  </div>
+  <div class="footer-bottom">© 2026 MedRedistribute — Final-year AI Healthcare Project. All rights reserved.</div>
+</footer>
+
+<!-- ============================================================ LOGIN ============================================================ -->
+<div class="page" id="page-login">
+  <div class="login-wrap">
+    <div class="blob blob1"></div><div class="blob blob2"></div><div class="blob blob3"></div>
+    <a class="back-home" href="#" onclick="go('home')"><i class="fa-solid fa-arrow-left"></i> Back to home</a>
+    <div class="login-card">
+      <h2>Welcome back</h2>
+      <p>Sign in to your MedRedistribute portal</p>
+      <div class="role-tabs" id="roleTabs"></div>
+      <form onsubmit="return doLogin(event)">
+        <div class="field">
+          <label>Username</label>
+          <div class="input-wrap"><i class="fa-solid fa-user field-ic"></i><input required placeholder="Enter username"></div>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap"><i class="fa-solid fa-lock field-ic"></i><input type="password" required placeholder="Enter password"></div>
+        </div>
+        <div class="login-row">
+          <label><input type="checkbox"> Remember me</label>
+          <a href="#" onclick="toast('Password reset link sent (demo)','fa-envelope'); return false;">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-arrow-right-to-bracket"></i> Login as <span id="loginRoleLabel">Admin</span></button>
+      </form>
+      <div class="login-foot">Demo only — any username / password works.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ APP SHELL (dashboard etc.) ============================================================ -->
+<div class="page" id="page-app">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark"><i class="fa-solid fa-capsules"></i></div>MedRedistribute</div>
+      <div class="side-label">Overview</div>
+      <a class="side-link" data-target="dashboard" onclick="showApp('dashboard')"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+      <a class="side-link" data-target="alerts" onclick="showApp('alerts')"><i class="fa-solid fa-bell"></i> AI Alerts</a>
+      <div class="side-label">Inventory</div>
+      <a class="side-link" data-target="medicines" onclick="showApp('medicines')"><i class="fa-solid fa-pills"></i> Medicine Management</a>
+      <a class="side-link" data-target="addmed" onclick="showApp('addmed')"><i class="fa-solid fa-square-plus"></i> Add Medicine</a>
+      <div class="side-label">AI &amp; Logistics</div>
+      <a class="side-link" data-target="predict" onclick="showApp('predict')"><i class="fa-solid fa-brain"></i> AI Prediction</a>
+      <a class="side-link" data-target="redistribute" onclick="showApp('redistribute')"><i class="fa-solid fa-truck-medical"></i> Smart Redistribution</a>
+      <a class="side-link" data-target="reports" onclick="showApp('reports')"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+      <div class="side-label" id="adminLabel">Administration</div>
+      <a class="side-link" data-target="admin" id="adminLink" onclick="showApp('admin')"><i class="fa-solid fa-user-shield"></i> Admin Panel</a>
+      <a class="side-link" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </aside>
+
+    <div class="app-main">
+      <div class="topbar">
+        <div class="flex items-center gap-12">
+          <button class="btn-icon mobile-topbar" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="fa-solid fa-bars"></i></button>
+          <h1 id="appPageTitle">Dashboard</h1>
+        </div>
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input placeholder="Search medicines, hospitals..."></div>
+        <div class="topbar-right">
+          <button class="switch" onclick="toggleTheme()" title="Dark / light mode"><i class="fa-solid fa-sun" id="switchIcon"></i></button>
+          <button class="btn-icon"><i class="fa-regular fa-bell"></i></button>
+          <div class="role-badge"><div class="av" id="topAvatar">A</div><span id="topRole">Admin</span></div>
+        </div>
+      </div>
+
+      <div class="app-content">
+
+        <!-- DASHBOARD -->
+        <div class="app-panel" id="app-dashboard">
+          <div class="grid grid-4 mb-24" id="kpiGrid" style="grid-template-columns:repeat(5,1fr);"></div>
+          <div class="grid grid-2 mb-24">
+            <div class="card chart-card"><h4>Medicine Stock Chart</h4><div class="sub">Current stock levels by category</div><div class="chart-box"><canvas id="chartStock"></canvas></div></div>
+            <div class="card chart-card"><h4>Expiry Analysis</h4><div class="sub">Batches by remaining shelf life</div><div class="chart-box"><canvas id="chartExpiry"></canvas></div></div>
+            <div class="card chart-card"><h4>Monthly Redistribution</h4><div class="sub">Units transferred per month</div><div class="chart-box"><canvas id="chartRedis"></canvas></div></div>
+            <div class="card chart-card"><h4>Medicine Usage Trend</h4><div class="sub">Consumption vs. last quarter</div><div class="chart-box"><canvas id="chartUsage"></canvas></div></div>
+          </div>
+          <div class="grid grid-2">
+            <div class="card panel">
+              <div class="flex justify-between items-center mb-16"><h4 style="margin:0;">Recent Activities</h4><span class="text-soft" style="font-size:.78rem;">Live feed</span></div>
+              <div id="activityFeed"></div>
+            </div>
+            <div>
+              <div class="card panel mb-16">
+                <div class="flex justify-between items-center mb-16"><h4 style="margin:0;">Notifications</h4><span class="badge badge-blue">3 new</span></div>
+                <div id="notifList"></div>
+              </div>
+              <div class="card panel">
+                <h4>Quick Actions</h4>
+                <div class="quick-actions">
+                  <button class="btn btn-ghost btn-sm" onclick="showApp('addmed')"><i class="fa-solid fa-plus"></i> Add Medicine</button>
+                  <button class="btn btn-ghost btn-sm" onclick="showApp('redistribute')"><i class="fa-solid fa-truck-medical"></i> New Transfer</button>
+                  <button class="btn btn-ghost btn-sm" onclick="showApp('reports')"><i class="fa-solid fa-file-export"></i> Generate Report</button>
+                  <button class="btn btn-ghost btn-sm" onclick="showApp('alerts')"><i class="fa-solid fa-bell"></i> View Alerts</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ALERTS -->
+        <div class="app-panel" id="app-alerts" style="display:none;">
+          <div class="grid grid-2" id="alertsGrid"></div>
+        </div>
+
+        <!-- MEDICINE MANAGEMENT -->
+        <div class="app-panel" id="app-medicines" style="display:none;">
+          <div class="card table-card">
+            <div class="table-toolbar">
+              <div class="table-filters">
+                <input class="input" id="medSearch" placeholder="Search medicine or batch..." oninput="renderMedTable()">
+                <select class="input" id="medFilter" onchange="renderMedTable()">
+                  <option value="all">All statuses</option>
+                  <option value="Safe">Safe</option>
+                  <option value="Near Expiry">Near Expiry</option>
+                  <option value="Expired">Expired</option>
+                </select>
+              </div>
+              <button class="btn btn-primary btn-sm" onclick="showApp('addmed')"><i class="fa-solid fa-plus"></i> Add Medicine</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Mfg Date</th><th>Expiry</th><th>Remaining</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody id="medTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer"><span id="medCount">0 medicines</span><span>Updated just now</span></div>
+          </div>
+        </div>
+
+        <!-- ADD MEDICINE -->
+        <div class="app-panel" id="app-addmed" style="display:none;">
+          <div class="card form-card">
+            <h3 class="mb-24">Add New Medicine</h3>
+            <form id="addMedForm" onsubmit="return saveMedicine(event)">
+              <div class="form-grid">
+                <div class="form-group"><label>Medicine Name</label><input class="input" required id="f-name" placeholder="e.g. Paracetamol 500mg"></div>
+                <div class="form-group"><label>Manufacturer</label><input class="input" required id="f-mfr" placeholder="e.g. Cipla Ltd."></div>
+                <div class="form-group"><label>Batch Number</label><input class="input" required id="f-batch" placeholder="e.g. BT-2026-114"></div>
+                <div class="form-group"><label>Quantity</label><input class="input" type="number" min="1" required id="f-qty" placeholder="e.g. 500"></div>
+                <div class="form-group"><label>Manufacturing Date</label><input class="input" type="date" required id="f-mfg"></div>
+                <div class="form-group"><label>Expiry Date</label><input class="input" type="date" required id="f-exp"></div>
+                <div class="form-group"><label>Category</label>
+                  <select class="input" id="f-cat">
+                    <option>Analgesic</option><option>Antibiotic</option><option>Antipyretic</option><option>Vitamin / Supplement</option><option>Antiviral</option><option>Other</option>
+                  </select>
+                </div>
+                <div class="form-group"><label>Storage Condition</label>
+                  <select class="input" id="f-storage">
+                    <option>Room Temperature</option><option>Refrigerated (2–8°C)</option><option>Cool &amp; Dry Place</option><option>Frozen</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                <button class="btn btn-ghost" type="reset"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+                <button class="btn btn-outline" type="button" onclick="showApp('medicines')"><i class="fa-solid fa-xmark"></i> Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- AI PREDICTION -->
+        <div class="app-panel" id="app-predict" style="display:none;">
+          <div class="ai-banner">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <div><b>AI Recommendation</b>Transfer 500 tablets of Paracetamol 500mg to Government General Hospital immediately — predicted local demand exceeds their current stock within 5 days.</div>
+          </div>
+          <div class="grid grid-3" id="predictGrid"></div>
+        </div>
+
+        <!-- SMART REDISTRIBUTION -->
+        <div class="app-panel" id="app-redistribute" style="display:none;">
+          <div class="card flow-card mb-24">
+            <div class="flow-stage">
+              <div class="flow-track"><div class="flow-pill"></div></div>
+              <div class="flow-node pharm"><div class="ic"><i class="fa-solid fa-house-medical"></i></div><span>Pharmacy</span></div>
+              <div class="flow-node ai"><div class="ic"><i class="fa-solid fa-brain"></i></div><span>AI Engine</span></div>
+              <div class="flow-node hosp"><div class="ic"><i class="fa-solid fa-hospital"></i></div><span>Hospital / NGO</span></div>
+            </div>
+            <div class="flow-caption">The engine matches surplus stock to the nearest facility with active need.</div>
+          </div>
+          <div class="grid grid-2" style="align-items:start;">
+            <div>
+              <h3 class="mb-16" style="font-size:1rem;">Available Transfers</h3>
+              <div id="transferList"></div>
+            </div>
+            <div>
+              <h3 class="mb-16" style="font-size:1rem;">Facility Map</h3>
+              <div class="map-box"><i class="fa-solid fa-map-location-dot" style="font-size:1.6rem;"></i><span>Google Maps-style placeholder — live routing coming soon</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- REPORTS -->
+        <div class="app-panel" id="app-reports" style="display:none;">
+          <div class="card panel mb-24">
+            <div class="flex justify-between items-center" style="flex-wrap:wrap; gap:14px;">
+              <div class="flex gap-8" style="flex-wrap:wrap;">
+                <button class="btn btn-ghost btn-sm active-report" data-r="waste" onclick="setReport('waste')"><i class="fa-solid fa-trash-can"></i> Medicine Waste</button>
+                <button class="btn btn-ghost btn-sm" data-r="redis" onclick="setReport('redis')"><i class="fa-solid fa-truck-medical"></i> Redistribution</button>
+                <button class="btn btn-ghost btn-sm" data-r="hosp" onclick="setReport('hosp')"><i class="fa-solid fa-hospital"></i> Hospital</button>
+                <button class="btn btn-ghost btn-sm" data-r="monthly" onclick="setReport('monthly')"><i class="fa-solid fa-calendar"></i> Monthly</button>
+              </div>
+              <div class="flex gap-8">
+                <button class="btn btn-outline btn-sm" onclick="exportReport('PDF')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                <button class="btn btn-outline btn-sm" onclick="exportReport('Excel')"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                <button class="btn btn-outline btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-3">
+            <div class="card chart-card"><h4>Waste by Category</h4><div class="sub" id="reportSubA">Distribution of expired stock</div><div class="chart-box"><canvas id="chartPie"></canvas></div></div>
+            <div class="card chart-card"><h4>Facility Comparison</h4><div class="sub" id="reportSubB">Units handled per facility</div><div class="chart-box"><canvas id="chartBar"></canvas></div></div>
+            <div class="card chart-card"><h4>Trend Over Time</h4><div class="sub" id="reportSubC">6-month trend</div><div class="chart-box"><canvas id="chartLine"></canvas></div></div>
+          </div>
+        </div>
+
+        <!-- ADMIN PANEL -->
+        <div class="app-panel" id="app-admin" style="display:none;">
+          <div class="tabs" id="adminTabs"></div>
+          <div id="adminPanels"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================ STATE ============================================================ */
+const TODAY = new Date('2026-07-04');
+let theme = 'light';
+let session = { loggedIn:false, role:'Admin' };
+let activeRole = 'Admin';
+let currentAppPage = 'dashboard';
+let reportMode = 'waste';
+
+const ROLES = ['Admin','Pharmacy','Hospital','NGO'];
+
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+
+let MEDICINES = [
+  {name:'Paracetamol 500mg', mfr:'Cipla Ltd.', batch:'BT-2026-114', qty:5000, mfg:'2025-08-01', exp:'2026-08-10', cat:'Antipyretic', storage:'Room Temperature'},
+  {name:'Amoxicillin 250mg', mfr:'Sun Pharma', batch:'BT-2026-092', qty:1800, mfg:'2025-05-12', exp:'2026-07-20', cat:'Antibiotic', storage:'Cool & Dry Place'},
+  {name:'Insulin Glargine', mfr:'Biocon', batch:'BT-2026-055', qty:600, mfg:'2025-11-02', exp:'2026-07-15', cat:'Other', storage:'Refrigerated (2–8°C)'},
+  {name:'Vitamin D3 60K IU', mfr:'Mankind Pharma', batch:'BT-2026-201', qty:3000, mfg:'2025-09-18', exp:'2027-02-01', cat:'Vitamin / Supplement', storage:'Room Temperature'},
+  {name:'Azithromycin 500mg', mfr:'Alkem Labs', batch:'BT-2025-871', qty:900, mfg:'2024-12-01', exp:'2026-06-25', cat:'Antibiotic', storage:'Room Temperature'},
+  {name:'Ibuprofen 400mg', mfr:'Zydus Life', batch:'BT-2026-140', qty:4200, mfg:'2025-10-10', exp:'2026-11-30', cat:'Analgesic', storage:'Room Temperature'},
+  {name:'Oseltamivir 75mg', mfr:'Hetero Labs', batch:'BT-2025-763', qty:450, mfg:'2024-09-05', exp:'2026-07-08', cat:'Antiviral', storage:'Cool & Dry Place'},
+  {name:'ORS Sachets', mfr:'FDC Ltd.', batch:'BT-2026-330', qty:8000, mfg:'2026-01-15', exp:'2028-01-15', cat:'Other', storage:'Room Temperature'},
+  {name:'Ceftriaxone 1g Inj.', mfr:'Aristo Pharma', batch:'BT-2025-620', qty:300, mfg:'2024-10-01', exp:'2026-05-30', cat:'Antibiotic', storage:'Refrigerated (2–8°C)'},
+  {name:'Metformin 500mg', mfr:'USV Pvt Ltd', batch:'BT-2026-410', qty:6000, mfg:'2025-12-01', exp:'2027-06-01', cat:'Other', storage:'Room Temperature'},
+];
+
+function enrich(m){
+  const remaining = daysBetween(TODAY, new Date(m.exp));
+  let status = 'Safe', badge='badge-green';
+  if(remaining < 0){ status='Expired'; badge='badge-red'; }
+  else if(remaining <= 60){ status='Near Expiry'; badge='badge-orange'; }
+  return {...m, remaining, status, badge};
+}
+
+const HOSPITALS = [
+  {name:'Government General Hospital', distance:'2.4 km', need:'High', qty:500, med:'Paracetamol 500mg'},
+  {name:'St. Mary Charitable Hospital', distance:'5.1 km', need:'Medium', qty:200, med:'Amoxicillin 250mg'},
+  {name:'Rural NGO Health Camp', distance:'8.7 km', need:'High', qty:150, med:'Insulin Glargine'},
+  {name:'District Women & Children Hospital', distance:'3.9 km', need:'Medium', qty:900, med:'Azithromycin 500mg'},
+  {name:'Hope Foundation NGO', distance:'11.2 km', need:'Low', qty:450, med:'Oseltamivir 75mg'},
+];
+
+const FEATURES = [
+  {ic:'fa-solid fa-brain', c1:'#2563EB', c2:'#3B82F6', t:'AI Expiry Prediction', d:'Forecasts which batches are at risk before they become unusable.'},
+  {ic:'fa-solid fa-route', c1:'#10B981', c2:'#059669', t:'Smart Redistribution', d:'Automatically matches surplus stock to the nearest facility in need.'},
+  {ic:'fa-solid fa-bell', c1:'#F59E0B', c2:'#EA580C', t:'Real-Time Alerts', d:'Instant notifications for near-expiry, low-stock and emergency needs.'},
+  {ic:'fa-solid fa-chart-pie', c1:'#06B6D4', c2:'#0891B2', t:'Analytics Dashboard', d:'Live charts on stock, usage and redistribution performance.'},
+  {ic:'fa-solid fa-shield-heart', c1:'#EF4444', c2:'#DC2626', t:'Verified Facilities', d:'Every hospital, pharmacy and NGO is verified before joining the network.'},
+  {ic:'fa-solid fa-file-export', c1:'#8B5CF6', c2:'#7C3AED', t:'Exportable Reports', d:'One-click PDF, Excel and print-ready waste & redistribution reports.'},
+];
+
+const TESTIMONIALS = [
+  {n:'Dr. Anitha Raman', r:'Chief Pharmacist, City Hospital', t:'We cut our expiry write-offs by nearly half in one quarter.', c1:'#2563EB', c2:'#3B82F6'},
+  {n:'Rahul Verma', r:'Program Lead, Hope Foundation NGO', t:'The alerts mean we now receive medicine days before it would have expired.', c1:'#10B981', c2:'#059669'},
+  {n:'Fathima Begum', r:'Pharmacy Owner', t:'Listing surplus stock takes two minutes and it actually gets picked up.', c1:'#F59E0B', c2:'#EA580C'},
+];
+
+const FAQS = [
+  {q:'Who can join the platform?', a:'Licensed pharmacies, hospitals and registered NGOs can apply for a verified account.'},
+  {q:'How does the AI decide where to send medicine?', a:'It combines expiry urgency, predicted local demand, and distance to rank the best-matched facility.'},
+  {q:'Is there a cost to use MedRedistribute?', a:'The core platform is free for verified public hospitals and NGOs; pharmacies use a low-cost subscription.'},
+  {q:'Is patient or facility data secure?', a:'All data is encrypted in transit and at rest, with role-based access for every portal.'},
+];
+
+let ALERTS = [
+  {type:'expiry', ic:'fa-solid fa-hourglass-end', c:'#F59E0B', title:'Near Expiry Alert', body:'Ceftriaxone 1g Inj. (Batch BT-2025-620) expires in fewer than 30 days.', time:'2 hours ago', cls:'alert-expiry'},
+  {type:'demand', ic:'fa-solid fa-arrow-trend-up', c:'#2563EB', title:'High Demand Alert', body:'Amoxicillin 250mg demand at District Hospital up 38% this week.', time:'4 hours ago', cls:'alert-demand'},
+  {type:'stock', ic:'fa-solid fa-box-open', c:'#EF4444', title:'Low Stock Alert', body:'Insulin Glargine stock at Rural NGO Health Camp below safety threshold.', time:'6 hours ago', cls:'alert-stock'},
+  {type:'suggest', ic:'fa-solid fa-route', c:'#10B981', title:'Redistribution Suggestion', body:'Transfer 500 tablets of Paracetamol 500mg to Government General Hospital.', time:'Yesterday', cls:'alert-suggest'},
+  {type:'emergency', ic:'fa-solid fa-triangle-exclamation', c:'#991B1B', title:'Emergency Medicine Alert', body:'Oseltamivir 75mg required urgently for flu outbreak response near District HQ.', time:'Yesterday', cls:'alert-emergency'},
+];
+
+const ACTIVITIES = [
+  {ic:'fa-solid fa-truck-medical', c:'#10B981', t:'500 tablets of Paracetamol transferred to Govt. General Hospital', s:'12 minutes ago'},
+  {ic:'fa-solid fa-square-plus', c:'#2563EB', t:'New batch of Metformin 500mg added by USV Pvt Ltd', s:'1 hour ago'},
+  {ic:'fa-solid fa-bell', c:'#F59E0B', t:'Near-expiry alert raised for Ceftriaxone 1g Inj.', s:'2 hours ago'},
+  {ic:'fa-solid fa-user-check', c:'#8B5CF6', t:'Hope Foundation NGO verified and onboarded', s:'5 hours ago'},
+  {ic:'fa-solid fa-file-export', c:'#06B6D4', t:'Monthly redistribution report generated', s:'Yesterday'},
+];
+
+/* ============================================================ ROUTER ============================================================ */
+function go(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+pageId).classList.add('active');
+  document.getElementById('publicNavbar').style.display = ['home','about','contact'].includes(pageId) ? 'block' : 'none';
+  document.getElementById('publicFooter').style.display = ['home','about','contact'].includes(pageId) ? 'block' : 'none';
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+  document.getElementById('navLinks').classList.remove('open');
+  window.scrollTo({top:0, behavior:'instant'});
+  if(pageId==='login') buildRoleTabs();
+}
+
+function requireAuth(fn){
+  if(!session.loggedIn){ go('login'); return; }
+  fn();
+}
+
+/* ============================================================ THEME ============================================================ */
+function toggleTheme(){
+  theme = theme==='light' ? 'dark' : 'light';
+  document.body.setAttribute('data-theme', theme);
+  const icon = theme==='dark' ? 'fa-sun' : 'fa-moon';
+  document.getElementById('navThemeIcon').className = 'fa-solid '+icon;
+  const si = document.getElementById('switchIcon');
+  if(si) si.className = 'fa-solid '+icon;
+  toast(theme==='dark' ? 'Dark mode enabled' : 'Light mode enabled', 'fa-circle-half-stroke');
+}
+
+/* ============================================================ TOAST ============================================================ */
+function toast(msg, icon){
+  const host = document.getElementById('toast-host');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.innerHTML = `<i class="fa-solid ${icon||'fa-circle-check'}"></i><span>${msg}</span>`;
+  host.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='.3s'; setTimeout(()=>el.remove(),300); }, 2800);
+}
+
+/* ============================================================ LOGIN ============================================================ */
+function buildRoleTabs(){
+  const wrap = document.getElementById('roleTabs');
+  wrap.innerHTML = ROLES.map(r=>`<button type="button" class="${r===activeRole?'active':''}" onclick="setRole('${r}')">${r}</button>`).join('');
+  document.getElementById('loginRoleLabel').textContent = activeRole;
+}
+function setRole(r){ activeRole=r; buildRoleTabs(); }
+function doLogin(e){
+  e.preventDefault();
+  session.loggedIn = true; session.role = activeRole;
+  document.getElementById('topRole').textContent = activeRole;
+  document.getElementById('topAvatar').textContent = activeRole[0];
+  document.getElementById('adminLink').style.display = activeRole==='Admin' ? 'flex' : 'none';
+  document.getElementById('adminLabel').style.display = activeRole==='Admin' ? 'block' : 'none';
+  go('app');
+  showApp('dashboard');
+  toast('Signed in as '+activeRole, 'fa-user-check');
+  return false;
+}
+function logout(){
+  session.loggedIn = false;
+  go('login');
+  toast('Signed out', 'fa-right-from-bracket');
+}
+
+/* ============================================================ APP NAV ============================================================ */
+const APP_TITLES = {dashboard:'Dashboard', alerts:'AI Alerts', medicines:'Medicine Management', addmed:'Add Medicine', predict:'AI Prediction', redistribute:'Smart Redistribution', reports:'Reports', admin:'Admin Panel'};
+function showApp(id){
+  if(!session.loggedIn){ go('login'); return; }
+  currentAppPage = id;
+  document.querySelectorAll('.app-panel').forEach(p=>p.style.display='none');
+  document.getElementById('app-'+id).style.display='block';
+  document.getElementById('appPageTitle').textContent = APP_TITLES[id];
+  document.querySelectorAll('.side-link').forEach(a=>a.classList.remove('active'));
+  const link = document.querySelector(`.side-link[data-target="${id}"]`);
+  if(link) link.classList.add('active');
+  document.getElementById('sidebar').classList.remove('open');
+  go('app');
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.remove('active'));
+
+  if(id==='dashboard') renderDashboard();
+  if(id==='alerts') renderAlerts();
+  if(id==='medicines') renderMedTable();
+  if(id==='predict') renderPredictions();
+  if(id==='redistribute') renderTransfers();
+  if(id==='reports') renderReports();
+  if(id==='admin') renderAdmin();
+}
+
+/* ============================================================ HOME RENDER ============================================================ */
+function renderHome(){
+  document.getElementById('featuresGrid').innerHTML = FEATURES.map(f=>`
+    <div class="card hoverable feature-card">
+      <div class="feature-ic" style="background:linear-gradient(135deg,${f.c1},${f.c2})"><i class="${f.ic}"></i></div>
+      <h4>${f.t}</h4><p>${f.d}</p>
+    </div>`).join('');
+
+  document.getElementById('testiGrid').innerHTML = TESTIMONIALS.map(t=>`
+    <div class="card testi-card">
+      <i class="fa-solid fa-quote-left"></i>
+      <p>"${t.t}"</p>
+      <div class="testi-person">
+        <div class="avatar" style="background:linear-gradient(135deg,${t.c1},${t.c2})">${t.n.split(' ').map(w=>w[0]).join('')}</div>
+        <div><b>${t.n}</b><span>${t.r}</span></div>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('faqList').innerHTML = FAQS.map((f,i)=>`
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFaq(${i})"><span>${f.q}</span><i class="fa-solid fa-plus"></i></div>
+      <div class="faq-a">${f.a}</div>
+    </div>`).join('');
+
+  animateStats();
+}
+function toggleFaq(i){ document.getElementById('faq-'+i).classList.toggle('open'); }
+function animateStats(){
+  document.querySelectorAll('.stat-num').forEach(el=>{
+    const target = +el.dataset.count, suffix = el.dataset.suffix||'';
+    let cur = 0; const step = Math.max(1, Math.round(target/60));
+    const t = setInterval(()=>{
+      cur += step;
+      if(cur>=target){ cur=target; clearInterval(t); }
+      el.textContent = cur.toLocaleString()+suffix;
+    }, 20);
+  });
+}
+function submitContact(e){
+  e.preventDefault();
+  toast("Message sent — we'll reply within 24 hours", 'fa-paper-plane');
+  e.target.reset();
+  return false;
+}
+
+/* ============================================================ DASHBOARD ============================================================ */
+let charts = {};
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function renderDashboard(){
+  const total = MEDICINES.reduce((s,m)=>s+m.qty,0);
+  const enriched = MEDICINES.map(enrich);
+  const nearExp = enriched.filter(m=>m.status==='Near Expiry').length;
+  const kpis = [
+    {ic:'fa-solid fa-pills', c1:'#2563EB', c2:'#3B82F6', label:'Total Medicines', val:total.toLocaleString(), delta:'+4.2%', up:true},
+    {ic:'fa-solid fa-hourglass-half', c1:'#F59E0B', c2:'#EA580C', label:'Near Expiry Medicines', val:nearExp, delta:'+2', up:false},
+    {ic:'fa-solid fa-truck-medical', c1:'#10B981', c2:'#059669', label:'Medicines Redistributed', val:'12,480', delta:'+18%', up:true},
+    {ic:'fa-solid fa-recycle', c1:'#06B6D4', c2:'#0891B2', label:'Total Waste Prevented', val:'9,120 units', delta:'+11%', up:true},
+    {ic:'fa-solid fa-hospital', c1:'#8B5CF6', c2:'#7C3AED', label:'Connected Hospitals', val:'342', delta:'+6', up:true},
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k=>`
+    <div class="card kpi-card">
+      <div class="kpi-top"><div class="kpi-ic" style="background:linear-gradient(135deg,${k.c1},${k.c2})"><i class="${k.ic}"></i></div>
+      <span class="kpi-delta ${k.up?'up':'down'}"><i class="fa-solid fa-arrow-${k.up?'up':'down'}"></i>${k.delta}</span></div>
+      <div class="kpi-num">${k.val}</div><div class="kpi-label">${k.label}</div>
+    </div>`).join('');
+
+  document.getElementById('activityFeed').innerHTML = ACTIVITIES.map(a=>`
+    <div class="activity-row"><div class="activity-ic" style="background:${a.c}"><i class="${a.ic}"></i></div><div><p>${a.t}</p><span>${a.s}</span></div></div>`).join('');
+
+  document.getElementById('notifList').innerHTML = [
+    {ic:'fa-triangle-exclamation', c:'var(--warning)', t:'3 batches enter the near-expiry window this week.'},
+    {ic:'fa-truck-medical', c:'var(--green)', t:'Transfer to Govt. General Hospital awaiting approval.'},
+    {ic:'fa-user-plus', c:'var(--blue)', t:'New NGO registration pending verification.'},
+  ].map(n=>`<div class="notif-row"><i class="fa-solid ${n.ic}" style="color:${n.c}"></i><span>${n.t}</span></div>`).join('');
+
+  const gridColor = getComputedStyle(document.body).getPropertyValue('--border');
+  const textColor = getComputedStyle(document.body).getPropertyValue('--text-soft');
+  Chart.defaults.color = textColor.trim() || '#475569';
+  Chart.defaults.borderColor = gridColor.trim() || '#E2E8F0';
+  Chart.defaults.font.family = "Inter";
+
+  destroyChart('stock');
+  charts.stock = new Chart(document.getElementById('chartStock'), {type:'bar', data:{labels:['Analgesic','Antibiotic','Antipyretic','Vitamin','Antiviral','Other'], datasets:[{label:'Units in stock', data:[4200,3150,5000,3000,450,14900], backgroundColor:'#2563EB', borderRadius:8}]}, options:{plugins:{legend:{display:false}}, maintainAspectRatio:false}});
+
+  destroyChart('expiry');
+  charts.expiry = new Chart(document.getElementById('chartExpiry'), {type:'doughnut', data:{labels:['Safe','Near Expiry','Expired'], datasets:[{data:[enriched.filter(m=>m.status==='Safe').length, enriched.filter(m=>m.status==='Near Expiry').length, enriched.filter(m=>m.status==='Expired').length], backgroundColor:['#10B981','#F59E0B','#EF4444'], borderWidth:0}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, padding:14}}}}});
+
+  destroyChart('redis');
+  charts.redis = new Chart(document.getElementById('chartRedis'), {type:'bar', data:{labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{label:'Units transferred', data:[820,1040,960,1220,1510,1780], backgroundColor:'#10B981', borderRadius:8}]}, options:{plugins:{legend:{display:false}}, maintainAspectRatio:false}});
+
+  destroyChart('usage');
+  charts.usage = new Chart(document.getElementById('chartUsage'), {type:'line', data:{labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{label:'This year', data:[3000,3200,2900,3400,3700,3900], borderColor:'#2563EB', backgroundColor:'rgba(37,99,235,.12)', tension:.4, fill:true}, {label:'Last year', data:[2700,2800,2650,2900,3000,3100], borderColor:'#94A3B8', borderDash:[5,5], tension:.4}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10}}}}});
+}
+
+/* ============================================================ ALERTS ============================================================ */
+function renderAlerts(){
+  const grid = document.getElementById('alertsGrid');
+  if(ALERTS.length===0){ grid.innerHTML = '<div class="card table-empty" style="grid-column:1/-1;"><i class="fa-solid fa-circle-check" style="font-size:1.6rem; color:var(--green);"></i><p class="mt-8">All caught up — no active alerts.</p></div>'; return; }
+  grid.innerHTML = ALERTS.map((a,i)=>`
+    <div class="card alert-card ${a.cls}">
+      <div class="ic" style="background:${a.c}"><i class="${a.ic}"></i></div>
+      <div style="flex:1;"><h4>${a.title}</h4><p>${a.body}</p><span class="alert-time">${a.time}</span></div>
+      <button class="btn-icon" onclick="dismissAlert(${i})" title="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+    </div>`).join('');
+}
+function dismissAlert(i){ ALERTS.splice(i,1); renderAlerts(); toast('Alert dismissed','fa-check'); }
+
+/* ============================================================ MEDICINE TABLE ============================================================ */
+function renderMedTable(){
+  const search = (document.getElementById('medSearch')?.value||'').toLowerCase();
+  const filter = document.getElementById('medFilter')?.value||'all';
+  const rows = MEDICINES.map(enrich).filter(m=>{
+    const matchesSearch = m.name.toLowerCase().includes(search) || m.batch.toLowerCase().includes(search);
+    const matchesFilter = filter==='all' || m.status===filter;
+    return matchesSearch && matchesFilter;
+  });
+  const body = document.getElementById('medTableBody');
+  document.getElementById('medCount').textContent = rows.length+' medicines';
+  if(rows.length===0){ body.innerHTML = `<tr><td colspan="8" class="table-empty">No medicines match your search.</td></tr>`; return; }
+  body.innerHTML = rows.map(m=>`
+    <tr>
+      <td><b>${m.name}</b><div class="text-soft" style="font-size:.75rem;">${m.mfr}</div></td>
+      <td class="mono">${m.batch}</td>
+      <td>${m.qty.toLocaleString()}</td>
+      <td>${m.mfg}</td>
+      <td>${m.exp}</td>
+      <td>${m.remaining>=0 ? m.remaining+' days' : 'Expired'}</td>
+      <td><span class="badge ${m.badge}">${m.status}</span></td>
+      <td><div class="row-actions">
+        <button class="btn-icon" title="View" onclick="toast('${m.name} — ${m.qty} units, batch ${m.batch}','fa-eye')"><i class="fa-solid fa-eye"></i></button>
+        <button class="btn-icon" title="Edit" onclick="toast('Edit form would open for ${m.name}','fa-pen')"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn-icon" title="Delete" onclick="deleteMed('${m.batch}')"><i class="fa-solid fa-trash" style="color:var(--danger)"></i></button>
+      </div></td>
+    </tr>`).join('');
+}
+function deleteMed(batch){
+  MEDICINES = MEDICINES.filter(m=>m.batch!==batch);
+  renderMedTable();
+  toast('Medicine removed','fa-trash');
+}
+function saveMedicine(e){
+  e.preventDefault();
+  MEDICINES.push({
+    name:document.getElementById('f-name').value,
+    mfr:document.getElementById('f-mfr').value,
+    batch:document.getElementById('f-batch').value,
+    qty:+document.getElementById('f-qty').value,
+    mfg:document.getElementById('f-mfg').value,
+    exp:document.getElementById('f-exp').value,
+    cat:document.getElementById('f-cat').value,
+    storage:document.getElementById('f-storage').value,
+  });
+  e.target.reset();
+  toast('Medicine saved to inventory','fa-floppy-disk');
+  showApp('medicines');
+  return false;
+}
+
+/* ============================================================ AI PREDICTION ============================================================ */
+function renderPredictions(){
+  const enriched = MEDICINES.map(enrich).sort((a,b)=>a.remaining-b.remaining).slice(0,6);
+  document.getElementById('predictGrid').innerHTML = enriched.map(m=>{
+    const score = Math.max(8, Math.min(97, 100 - m.remaining));
+    const priority = score>75?'High':score>45?'Medium':'Low';
+    const pColor = priority==='High'?'#EF4444':priority==='Medium'?'#F59E0B':'#10B981';
+    const hosp = HOSPITALS[Math.floor(Math.random()*HOSPITALS.length)].name;
+    return `<div class="card predict-card">
+      <div class="name">${m.name}</div>
+      <div class="meta">Batch ${m.batch} · ${m.qty.toLocaleString()} units</div>
+      <div class="predict-row"><span>Expiry days remaining</span><b>${m.remaining>=0?m.remaining:'Expired'}</b></div>
+      <div class="predict-row"><span>Predicted demand</span><b>${(m.qty*0.4|0).toLocaleString()} units/mo</b></div>
+      <div class="predict-row"><span>Recommended hospital</span><b>${hosp}</b></div>
+      <div class="predict-row"><span>Priority level</span><span class="priority-pill" style="background:${pColor}22; color:${pColor}">${priority}</span></div>
+      <div class="predict-row" style="margin-bottom:2px;"><span>Redistribution score</span><b>${score}%</b></div>
+      <div class="progress"><i style="width:${score}%"></i></div>
+    </div>`;
+  }).join('');
+}
+
+/* ============================================================ REDISTRIBUTION ============================================================ */
+let TRANSFERS = [...HOSPITALS];
+function renderTransfers(){
+  const list = document.getElementById('transferList');
+  if(TRANSFERS.length===0){ list.innerHTML = '<div class="card table-empty">No pending transfers — all matched medicine has been dispatched.</div>'; return; }
+  list.innerHTML = TRANSFERS.map((h,i)=>`
+    <div class="card transfer-card mb-16">
+      <div class="transfer-info">
+        <div class="transfer-ic"><i class="fa-solid fa-hospital"></i></div>
+        <div><h4>${h.name}</h4><span>${h.med} · ${h.qty} units · ${h.distance} · Priority: ${h.need}</span></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="doTransfer(${i})"><i class="fa-solid fa-paper-plane"></i> Transfer</button>
+    </div>`).join('');
+}
+function doTransfer(i){
+  const h = TRANSFERS[i];
+  toast(`${h.qty} units of ${h.med} dispatched to ${h.name}`, 'fa-truck-medical');
+  TRANSFERS.splice(i,1);
+  renderTransfers();
+}
+
+/* ============================================================ REPORTS ============================================================ */
+const REPORT_DATA = {
+  waste: {pie:{l:['Antibiotic','Antipyretic','Antiviral','Other'], d:[38,22,14,26]}, bar:{l:['Ph. A','Ph. B','Ph. C','Ph. D'], d:[220,180,260,140]}, line:{d:[60,54,70,48,66,40]}, subs:['Distribution of expired stock','Waste generated per pharmacy','Waste trend, last 6 months']},
+  redis: {pie:{l:['Hospitals','NGOs','Clinics'], d:[54,32,14]}, bar:{l:['Hosp. A','Hosp. B','NGO A','NGO B'], d:[420,310,260,190]}, line:{d:[820,1040,960,1220,1510,1780]}, subs:['Recipients by facility type','Units received per facility','Redistribution volume trend']},
+  hosp: {pie:{l:['Govt. General','St. Mary','District W&C','Others'], d:[34,26,21,19]}, bar:{l:['Govt. General','St. Mary','District W&C','Others'], d:[3400,2600,2100,1900]}, line:{d:[2200,2400,2600,2500,2800,3000]}, subs:['Requests share by hospital','Units received by hospital','Hospital demand trend']},
+  monthly: {pie:{l:['Week 1','Week 2','Week 3','Week 4'], d:[22,28,24,26]}, bar:{l:['Jan','Feb','Mar','Apr','May','Jun'], d:[1400,1600,1500,1750,1900,2100]}, line:{d:[1400,1600,1500,1750,1900,2100]}, subs:['Weekly activity share','Monthly totals','Six-month trend']},
+};
+function setReport(r){
+  reportMode = r;
+  document.querySelectorAll('#app-reports .btn[data-r]').forEach(b=>b.classList.remove('active-report'));
+  document.querySelector(`#app-reports .btn[data-r="${r}"]`).classList.add('active-report');
+  renderReports();
+}
+function renderReports(){
+  const d = REPORT_DATA[reportMode];
+  document.getElementById('reportSubA').textContent = d.subs[0];
+  document.getElementById('reportSubB').textContent = d.subs[1];
+  document.getElementById('reportSubC').textContent = d.subs[2];
+  destroyChart('pie');
+  charts.pie = new Chart(document.getElementById('chartPie'), {type:'pie', data:{labels:d.pie.l, datasets:[{data:d.pie.d, backgroundColor:['#2563EB','#10B981','#F59E0B','#EF4444','#06B6D4']}]}, options:{maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10}}}}});
+  destroyChart('bar');
+  charts.bar = new Chart(document.getElementById('chartBar'), {type:'bar', data:{labels:d.bar.l, datasets:[{data:d.bar.d, backgroundColor:'#2563EB', borderRadius:8}]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}}}});
+  destroyChart('line');
+  charts.line = new Chart(document.getElementById('chartLine'), {type:'line', data:{labels:['Jan','Feb','Mar','Apr','May','Jun'], datasets:[{data:d.line.d, borderColor:'#10B981', backgroundColor:'rgba(16,185,129,.12)', fill:true, tension:.4}]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}}}});
+}
+function exportReport(type){ toast(`${type} export generated (demo)`, type==='PDF'?'fa-file-pdf':'fa-file-excel'); }
+
+/* ============================================================ ADMIN ============================================================ */
+let PHARMACIES = [{n:'City Central Pharmacy', loc:'Madurai', status:'Verified'}, {n:'Green Cross Pharmacy', loc:'Trichy', status:'Verified'}, {n:'Wellness Pharmacy', loc:'Chennai', status:'Pending'}];
+let NGOS = [{n:'Hope Foundation', loc:'Madurai', status:'Verified'}, {n:'Rural Health Camp Trust', loc:'Dindigul', status:'Verified'}, {n:'CareBridge NGO', loc:'Coimbatore', status:'Pending'}];
+let ADMIN_HOSPITALS = HOSPITALS.map(h=>({n:h.name, loc:h.distance+' away', status:'Verified'}));
+let USERS = [{n:'Anitha Raman', role:'Admin', email:'anitha@medredistribute.org'}, {n:'Rahul Verma', role:'NGO', email:'rahul@hopefoundation.org'}, {n:'Fathima Begum', role:'Pharmacy', email:'fathima@citypharmacy.com'}];
+let LOGS = [
+  {a:'Admin approved transfer #TR-1042', t:'10 minutes ago'},
+  {a:'Pharmacy "Wellness Pharmacy" submitted verification documents', t:'1 hour ago'},
+  {a:'System settings updated: alert threshold changed to 60 days', t:'3 hours ago'},
+  {a:'Monthly report exported by Admin', t:'Yesterday'},
+];
+
+const ADMIN_TABS = ['Hospitals','Pharmacies','NGOs','Medicines','Users','Reports','System Settings','Activity Logs'];
+let adminTab = 'Hospitals';
+function renderAdmin(){
+  document.getElementById('adminTabs').innerHTML = ADMIN_TABS.map(t=>`<button class="${t===adminTab?'active':''}" onclick="setAdminTab('${t}')">${t}</button>`).join('');
+  const wrap = document.getElementById('adminPanels');
+
+  function simpleTable(rows, cols, onDelete, arr){
+    return `<div class="card table-card"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th>Action</th></tr></thead><tbody>
+      ${rows.map((r,i)=>`<tr>${Object.values(r).map(v=>`<td>${v==='Verified'?'<span class=\"badge badge-green\">Verified</span>':v==='Pending'?'<span class=\"badge badge-orange\">Pending</span>':v}</td>`).join('')}
+      <td><button class="btn-icon" onclick="${onDelete}(${i})"><i class="fa-solid fa-trash" style="color:var(--danger)"></i></button></td></tr>`).join('')}
+    </tbody></table></div>`;
+  }
+
+  if(adminTab==='Hospitals') wrap.innerHTML = simpleTable(ADMIN_HOSPITALS, ['Hospital','Location','Status'], 'removeAdminRow', 'ADMIN_HOSPITALS');
+  else if(adminTab==='Pharmacies') wrap.innerHTML = simpleTable(PHARMACIES, ['Pharmacy','Location','Status'], 'removePharmacy');
+  else if(adminTab==='NGOs') wrap.innerHTML = simpleTable(NGOS, ['NGO','Location','Status'], 'removeNgo');
+  else if(adminTab==='Medicines'){ renderMedTableInto(wrap); }
+  else if(adminTab==='Users') wrap.innerHTML = `<div class="card table-card"><table><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Action</th></tr></thead><tbody>${USERS.map((u,i)=>`<tr><td>${u.n}</td><td><span class="badge badge-blue">${u.role}</span></td><td>${u.email}</td><td><button class="btn-icon" onclick="removeUser(${i})"><i class="fa-solid fa-trash" style="color:var(--danger)"></i></button></td></tr>`).join('')}</tbody></table></div>`;
+  else if(adminTab==='Reports') wrap.innerHTML = `<div class="grid grid-3">
+      <div class="card panel"><h4>Waste Report</h4><p class="text-soft" style="font-size:.85rem;">Last generated Jun 30, 2026</p><button class="btn btn-ghost btn-sm mt-16" style="margin-top:14px;" onclick="showApp('reports')">Open in Reports</button></div>
+      <div class="card panel"><h4>Redistribution Report</h4><p class="text-soft" style="font-size:.85rem;">Last generated Jun 29, 2026</p><button class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="showApp('reports')">Open in Reports</button></div>
+      <div class="card panel"><h4>Hospital Report</h4><p class="text-soft" style="font-size:.85rem;">Last generated Jun 27, 2026</p><button class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="showApp('reports')">Open in Reports</button></div>
+    </div>`;
+  else if(adminTab==='System Settings') wrap.innerHTML = `<div class="card form-card">
+      <div class="form-group mb-16"><label>Near-expiry alert threshold (days)</label><input class="input" type="number" value="60"></div>
+      <div class="form-group mb-16"><label>Default redistribution radius (km)</label><input class="input" type="number" value="25"></div>
+      <div class="form-group mb-16"><label>Notification email</label><input class="input" value="alerts@medredistribute.org"></div>
+      <button class="btn btn-primary" onclick="toast('Settings saved','fa-floppy-disk')"><i class="fa-solid fa-floppy-disk"></i> Save Settings</button>
+    </div>`;
+  else if(adminTab==='Activity Logs') wrap.innerHTML = `<div class="card panel">${LOGS.map(l=>`<div class="activity-row"><div class="activity-ic" style="background:var(--blue)"><i class="fa-solid fa-clock-rotate-left"></i></div><div><p>${l.a}</p><span>${l.t}</span></div></div>`).join('')}</div>`;
+}
+function setAdminTab(t){ adminTab=t; renderAdmin(); }
+function removeAdminRow(i){ ADMIN_HOSPITALS.splice(i,1); renderAdmin(); toast('Hospital removed','fa-trash'); }
+function removePharmacy(i){ PHARMACIES.splice(i,1); renderAdmin(); toast('Pharmacy removed','fa-trash'); }
+function removeNgo(i){ NGOS.splice(i,1); renderAdmin(); toast('NGO removed','fa-trash'); }
+function removeUser(i){ USERS.splice(i,1); renderAdmin(); toast('User removed','fa-trash'); }
+function renderMedTableInto(wrap){
+  const rows = MEDICINES.map(enrich);
+  wrap.innerHTML = `<div class="card table-card"><table><thead><tr><th>Medicine</th><th>Batch</th><th>Qty</th><th>Status</th></tr></thead><tbody>
+    ${rows.map(m=>`<tr><td>${m.name}</td><td class="mono">${m.batch}</td><td>${m.qty}</td><td><span class="badge ${m.badge}">${m.status}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* ============================================================ INIT ============================================================ */
+renderHome();
+go('home');
+</script>
+</body>
+</html>
